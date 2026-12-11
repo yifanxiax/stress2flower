@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>stress to flower</title>
+  <meta name="claude:search" content="A calm interactive page: drag a flower along a line to set your stress from 0 to 10, pick a breathing session length, and breathe in and out with a halftone flower on black until it blooms. Flowers come in several shapes (round, heart, three petals, ten petals, pointed) in one color that shifts with stress, with a daily affirmation. Tap the flower to wiggle it. Save a journal page image.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100;0,200;0,300;1,200&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ===== Main page ===== -->
+  <main>
+    <h1><span>stress</span><span class="to">to</span><span>flower</span></h1>
+    <p class="sub">gentle breathing for heavy days. breathe with the flower, and watch your stress soften into a bloom.</p>
+
+    <div class="stage">
+      <canvas id="c" width="720" height="720"></canvas>
+    </div>
+
+    <div class="row">
+      <button id="go">begin breathing</button>
+      <button id="snd">sound on</button>
+    </div>
+
+    <div id="say"></div>
+
+    <div class="lab">your stress level · <span id="sv">5</span></div>
+    <div id="trk" role="slider" tabindex="0" aria-label="stress level" aria-valuemin="0" aria-valuemax="10" aria-valuenow="5">
+      <div id="ln"></div>
+      <div id="th"></div>
+    </div>
+    <div class="ends"><span>0 calm</span><span>10 overload</span></div>
+
+    <div class="lab">breathing session</div>
+    <div class="row" id="dur"></div>
+
+    <div class="lab">daily affirmation</div>
+    <p id="aff"></p>
+
+    <div class="lab">journal</div>
+    <div class="row">
+      <button id="jopen">open journal</button>
+      <button id="save" hidden>
+        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1v8M3.5 6 7 9.5 10.5 6M2 12.5h10"/></svg>
+        <span>save to journal</span>
+      </button>
+    </div>
+
+    <div class="lab">flower</div>
+    <div class="row" id="shp"></div>
+
+    <div class="lab">style</div>
+    <div class="row" id="sty"></div>
+  </main>
+
+  <!-- ===== Journal overlay ===== -->
+  <div id="jr" hidden>
+    <div class="jin">
+      <button id="jback">← back</button>
+      <h2>journal</h2>
+      <div id="jd"></div>
+      <img id="jimg" alt="your flower">
+
+      <div class="lab">what is your stress?</div>
+      <textarea id="q1" rows="4" placeholder="write it out. no one is reading."></textarea>
+
+      <div class="lab">what would feel lighter?</div>
+      <textarea id="q2" rows="3" placeholder="one small thing…"></textarea>
+
+      <div class="lab">daily affirmation</div>
+      <p id="jaff"></p>
+
+      <div class="row">
+        <button id="jsave" hidden>
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 1v8M3.5 6 7 9.5 10.5 6M2 12.5h10"/></svg>
+          <span>save this page</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
