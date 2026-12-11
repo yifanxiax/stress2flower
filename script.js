@@ -847,7 +847,7 @@ async function renderCard({ questions = [] } = {}) {
   const dim = 'rgba(255,255,255,.55)';
 
   // Page spacing
-  const padTop = 150;
+  const padTop = 160;
   const padBottom = 160;
 
   // Flower (big, centred)
@@ -944,7 +944,7 @@ async function renderCard({ questions = [] } = {}) {
   x.textAlign = 'center';
   x.font = '200 24px ' + FONT;
   x.fillStyle = dim;
-  x.fillText(todayString(), centerX, stressTop + 200);
+  x.fillText(todayString(), centerX, stressTop + 300);
 
   // Affirmation (centred, italic)
   x.font = AFF_FONT;
