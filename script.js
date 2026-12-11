@@ -865,7 +865,7 @@ async function renderCard({ questions = [] } = {}) {
   // Affirmation
   const AFF_FONT = 'italic 200 34px ' + FONT;
   const AFF_LINE = 46;
-  const AFF_TOP = 290;               // offset below the stress level where the affirmation starts
+  const AFF_TOP = 300;               // offset below the stress level where the affirmation starts
   const affWidth = 760;
 
   // Measure text first so the image height fits
