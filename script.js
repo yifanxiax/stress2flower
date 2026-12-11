@@ -468,36 +468,62 @@ function colorAt(data, x, y, max) {
   return `rgb(${(data[i] * 255 / max) | 0},${(data[i + 1] * 255 / max) | 0},${(data[i + 2] * 255 / max) | 0})`;
 }
 
-function renderDots(data, stitch) {
-  const step = stitch ? 2 : 1;
+// Halftone: one separate dot per block of pixels. Dot size follows the block's
+// average brightness, and dots never touch, so the whole flower reads as dots.
+const HALFTONE_STEP = 2;          // 1 = fine dots, 2 = chunky, 3 = very chunky
+const HALFTONE_MAX_RADIUS = .47;  // fraction of a cell; under .5 keeps a gap between dots
+
+function renderHalftone(data) {
+  const step = HALFTONE_STEP;
   const cellSize = CELL * step;
-  const threshold = stitch ? 90 : 14;
+
+  for (let y = 0; y < GRID; y += step) {
+    for (let x = 0; x < GRID; x += step) {
+      // average brightness of the block, colour taken from its brightest pixel
+      let sum = 0, best = 0, bestX = x, bestY = y;
+      for (let dy = 0; dy < step; dy++) {
+        for (let dx = 0; dx < step; dx++) {
+          const b = brightnessAt(data, x + dx, y + dy);
+          sum += b;
+          if (b > best) { best = b; bestX = x + dx; bestY = y + dy; }
+        }
+      }
+      const average = sum / (step * step);
+      if (average < 12) continue;
+
+      screen.fillStyle = colorAt(data, bestX, bestY, best);
+      screen.beginPath();
+      screen.arc(
+        x * CELL + cellSize / 2,
+        y * CELL + cellSize / 2,
+        cellSize * HALFTONE_MAX_RADIUS * Math.sqrt(average / 255),
+        0, TWO_PI
+      );
+      screen.fill();
+    }
+  }
+}
+
+// Cross-stitch: a small "x" per 2x2 block
+function renderStitch(data) {
+  const step = 2;
+  const cellSize = CELL * step;
 
   for (let y = 0; y < GRID; y += step) {
     for (let x = 0; x < GRID; x += step) {
       const max = brightnessAt(data, x, y);
-      if (max < threshold) continue;
-      const color = colorAt(data, x, y, max);
+      if (max < 90) continue;
 
       const px = x * CELL + cellSize / 2;
       const py = y * CELL + cellSize / 2;
+      const z = cellSize * .34;
 
-      if (!stitch) {
-        // halftone: dot size follows brightness
-        screen.fillStyle = color;
-        screen.beginPath();
-        screen.arc(px, py, CELL * .52 * Math.sqrt(max / 255), 0, TWO_PI);
-        screen.fill();
-      } else {
-        // cross-stitch: a small "x"
-        const z = cellSize * .34;
-        screen.strokeStyle = color;
-        screen.lineWidth = 3;
-        screen.beginPath();
-        screen.moveTo(px - z, py - z); screen.lineTo(px + z, py + z);
-        screen.moveTo(px + z, py - z); screen.lineTo(px - z, py + z);
-        screen.stroke();
-      }
+      screen.strokeStyle = colorAt(data, x, y, max);
+      screen.lineWidth = 3;
+      screen.beginPath();
+      screen.moveTo(px - z, py - z); screen.lineTo(px + z, py + z);
+      screen.moveTo(px + z, py - z); screen.lineTo(px - z, py + z);
+      screen.stroke();
     }
   }
 }
@@ -542,7 +568,8 @@ function renderFrame(ms) {
   const data = low.getImageData(0, 0, GRID, GRID).data;
 
   if (state.styleIndex === 2) renderAscii(data, t);
-  else renderDots(data, state.styleIndex === 1);
+  else if (state.styleIndex === 1) renderStitch(data);
+  else renderHalftone(data);
 
   requestAnimationFrame(renderFrame);
 }
