@@ -349,7 +349,7 @@ function getBreathState(t) {
   const phase = state.phase;
 
   if (phase === 'bud') {
-    showMessage('4 · 7 · 8 breathing', INTRO_TEXT);
+    showMessage('4·7·8 breathing', INTRO_TEXT);
     return { bloom: .1, phase };
   }
 
