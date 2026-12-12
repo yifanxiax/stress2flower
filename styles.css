@@ -84,7 +84,7 @@ canvas {
 
 .cn  { font-size: 56px; font-weight: 100; line-height: 1; }
 .ph  { font-size: 16px; letter-spacing: .35em; text-transform: uppercase; font-weight: 300; margin-top: 6px; }
-.ins { font-size: 14px; color: #ddd; margin-top: 10px; line-height: 1.6; }
+.ins { font-size: 14px; color: #ddd; margin-top: 10px; line-height: 1.45; }
 .cyc { font-size: 11px; letter-spacing: .2em; color: var(--dim); margin-top: 10px; text-transform: uppercase; }
 
 /* ---------- Buttons ---------- */
