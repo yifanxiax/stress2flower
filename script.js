@@ -145,7 +145,7 @@ const AFFIRMATIONS = [
   'i am allowed to have big dreams',
   'my worth is not measured by my productivity',
   'i welcome more laughter into my life',
-  'i can handle life one moment at a time',
+  'i can handle life one moment at a ',
   'i deserve a future that excites me',
   'the best parts of my story may still be ahead'
 ];
@@ -944,7 +944,7 @@ async function renderCard({ questions = [] } = {}) {
   x.textAlign = 'center';
   x.font = '200 24px ' + FONT;
   x.fillStyle = dim;
-  x.fillText(todayString(), centerX, stressTop + 300);
+  x.fillText(todayString(), centerX, stressTop + 200);
 
   // Affirmation (centred, italic)
   x.font = AFF_FONT;
