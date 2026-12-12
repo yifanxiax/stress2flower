@@ -16,20 +16,30 @@
 
   <!-- ===== Main page ===== -->
   <main>
-    <h1><span>stress</span><span class="to">to</span><span>flower</span></h1>
-    <p class="sub">gentle breathing for heavy days. breathe with the flower, and watch your stress soften into a bloom.</p>
+    <!-- title: fades out as you scroll -->
+    <header class="intro">
+      <h1><span>stress</span><span class="to">to</span><span>flower</span></h1>
+      <p class="sub">gentle breathing for heavy days. breathe with the flower, and watch your stress soften into a bloom.</p>
+    </header>
 
-    <div class="stage">
-      <canvas id="c" width="720" height="720"></canvas>
-    </div>
+    <!-- flower + breathing guide: pinned to the top while the controls scroll underneath -->
+    <section class="panel" aria-label="breathing">
+      <div class="stage">
+        <canvas id="c" width="720" height="720"></canvas>
+      </div>
 
-    <div class="row">
-      <button id="go">begin breathing</button>
-      <button id="snd">sound on</button>
-    </div>
+      <div class="panel-side">
+        <div class="row">
+          <button id="go">begin breathing</button>
+          <button id="snd">sound on</button>
+        </div>
 
-    <div id="say"></div>
+        <div id="say"></div>
+      </div>
+    </section>
 
+    <!-- everything you can adjust -->
+    <div class="controls">
     <div class="lab">your stress level · <span id="sv">5</span></div>
     <div id="trk" role="slider" tabindex="0" aria-label="stress level" aria-valuemin="0" aria-valuemax="10" aria-valuenow="5">
       <div id="ln"></div>
@@ -57,13 +67,15 @@
 
     <div class="lab">style</div>
     <div class="row" id="sty"></div>
+    </div>
   </main>
 
   <!-- ===== Journal overlay ===== -->
   <div id="jr" hidden>
     <div class="jin">
       <button id="jback">← back</button>
-      <h2>journal</h2>
+      <h2 id="jt" contenteditable="true" spellcheck="false" enterkeyhint="done" aria-label="journal title, tap to rename">journal</h2>
+      <p class="hint">tap the title to name today's theme</p>
       <div id="jd"></div>
       <img id="jimg" alt="your flower">
 
