@@ -50,7 +50,7 @@ h1 .to  { margin-left: .42em; }
 
 .sub {
   color: var(--dim);
-  margin: 0 0 20px;
+  margin: 0 0 1.25em;
   font-weight: 200;
   text-align: left;
   max-width: 380px;
