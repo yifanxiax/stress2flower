@@ -1,12 +1,3 @@
-/* ==========================================================
-   stress to flower
-   ----------------------------------------------------------
-   Sizes are in rem (1rem = the browser's text size, 16px by
-   default) so the page scales with the user's settings.
-   1px hairlines stay in px on purpose.
-   Breakpoints: 48em (tablet, 768px) and 64em (desktop, 1024px).
-   ========================================================== */
-
 /* ---------- Theme & base ---------- */
 :root {
   --bg: #000;
