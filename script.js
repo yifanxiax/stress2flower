@@ -216,9 +216,11 @@ function showMessage(title, hint, count = '', cycleInfo = '') {
   state.lastMessage = key;
   $('say').innerHTML =
     (count !== '' ? `<div class="cn">${count}</div>` : '') +
-    `<div class="ph">${title}</div>` +
-    `<div class="ins">${hint}</div>` +
-    (cycleInfo ? `<div class="cyc">${cycleInfo}</div>` : '');
+    '<div class="msg">' +
+      `<div class="ph">${title}</div>` +
+      `<div class="ins">${hint}</div>` +
+      (cycleInfo ? `<div class="cyc">${cycleInfo}</div>` : '') +
+    '</div>';
 }
 
 
@@ -901,7 +903,7 @@ function wrapText(ctx, text, maxWidth) {
  * stress level, date and affirmation. The journal answers sit in a smaller,
  * left-aligned text block that is itself centred. Resolves to a PNG blob.
  */
-async function renderCard({ questions = [] } = {}) {
+async function renderCard({ questions = [], theme = '' } = {}) {
   await document.fonts.ready;
   await document.fonts.load('italic 200 34px Montserrat').catch(() => {}); // italic isn't used on the page, so load it explicitly
 
@@ -918,6 +920,11 @@ async function renderCard({ questions = [] } = {}) {
   const flowerSize = 860;
   const flowerTop = 310;
   const flowerLeft = (WIDTH - flowerSize) / 2;
+
+  // Theme of the day (the journal title the user typed), big and thin under the flower
+  const THEME_FONT = '100 64px ' + FONT;
+  const THEME_LINE = 76;
+  const themeWidth = 780;
 
   // Journal answers: narrow block, centred on the page, text left-aligned inside it
   const blockWidth = 620;
@@ -938,11 +945,15 @@ async function renderCard({ questions = [] } = {}) {
   const wrapped = questions.map(([, answer]) => wrapText(measure, answer || '…', blockWidth));
   measure.font = AFF_FONT;
   const affLines = wrapText(measure, affirmation(), affWidth);
+  measure.font = THEME_FONT;
+  const themeLines = theme ? wrapText(measure, theme, themeWidth) : [];
 
   let blocksHeight = 0;
   wrapped.forEach(lines => { blocksHeight += 38 + lines.length * ANSWER_LINE + 44; });
 
-  const answersTop = flowerTop + flowerSize + 90;
+  const themeTop = flowerTop + flowerSize + 100;
+  const themeBlock = themeLines.length ? (themeLines.length - 1) * THEME_LINE + 70 : 0;
+  const answersTop = flowerTop + flowerSize + 90 + themeBlock;
   const stressTop = answersTop + blocksHeight + (questions.length ? 30 : 0);
   const lastLineY = stressTop + AFF_TOP + (affLines.length - 1) * AFF_LINE;
   const height = lastLineY + padBottom;
@@ -965,6 +976,14 @@ async function renderCard({ questions = [] } = {}) {
 
   // Flower (centred)
   x.drawImage(canvas, flowerLeft, flowerTop, flowerSize, flowerSize);
+
+  // Theme of the day (centred)
+  if (themeLines.length) {
+    x.textAlign = 'center';
+    x.font = THEME_FONT;
+    x.fillStyle = '#fff';
+    themeLines.forEach((line, i) => x.fillText(line, centerX, themeTop + i * THEME_LINE));
+  }
 
   // Journal answers (small, left-aligned inside a centred block)
   x.textAlign = 'left';
@@ -1039,6 +1058,7 @@ async function saveJournalPage() {
   if (!downloader) return;
   try {
     const blob = await renderCard({
+      theme: getJournalTheme(),
       questions: [
         ['what is your stress?', $('q1').value.trim()],
         ['what would feel lighter?', $('q2').value.trim()]
@@ -1084,7 +1104,95 @@ async function setupDownloads() {
   } catch (err) { /* saving just stays hidden */ }
 }
 
+const JOURNAL_DEFAULT_TITLE = 'journal';
+const JOURNAL_TITLE_MAX = 40;
+
+/** The theme the user typed into the journal title, or '' if they left it as "journal". */
+function getJournalTheme() {
+  const text = $('jt').textContent.replace(/\s+/g, ' ').trim();
+  return text.toLowerCase() === JOURNAL_DEFAULT_TITLE ? '' : text;
+}
+
+/** Makes the journal heading editable: Enter finishes, paste is plain text, empty goes back to "journal". */
+function setupJournalTitle() {
+  const title = $('jt');
+
+  const placeCaretAtEnd = () => {
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    range.collapse(false);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  };
+
+  const refresh = () => title.classList.toggle('long', title.textContent.length > 12);
+
+  // tapping the title selects it all, so typing replaces "journal" straight away
+  title.addEventListener('focus', () => {
+    setTimeout(() => {
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }, 0);
+  });
+
+  title.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); title.blur(); }
+  });
+
+  title.addEventListener('paste', e => {
+    e.preventDefault();
+    const text = (e.clipboardData || window.clipboardData).getData('text').replace(/\s+/g, ' ');
+    document.execCommand('insertText', false, text);
+  });
+
+  title.addEventListener('input', () => {
+    if (title.textContent.length > JOURNAL_TITLE_MAX) {
+      title.textContent = title.textContent.slice(0, JOURNAL_TITLE_MAX);
+      placeCaretAtEnd();
+    }
+    refresh();
+  });
+
+  title.addEventListener('blur', () => {
+    title.textContent = title.textContent.replace(/\s+/g, ' ').trim() || JOURNAL_DEFAULT_TITLE;
+    refresh();
+  });
+}
+
+/** The title block fades out as you scroll it away (the flower panel stays pinned). */
+function setupScrollFade() {
+  const intro = document.querySelector('.intro');
+  if (!intro) return;
+
+  // tell the CSS how tall the pinned panel is, so focused controls never hide behind it
+  const panel = document.querySelector('.panel');
+  if (panel && 'ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      document.documentElement.style.setProperty('--panel-h', panel.offsetHeight + 'px');
+    }).observe(panel);
+  }
+
+  let waiting = false;
+  const update = () => {
+    waiting = false;
+    const fadeDistance = intro.offsetHeight * .8;
+    const progress = Math.min(1, Math.max(0, window.scrollY / fadeDistance));
+    intro.style.opacity = String(1 - progress);
+  };
+
+  window.addEventListener('scroll', () => {
+    if (!waiting) { waiting = true; requestAnimationFrame(update); }
+  }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+}
+
 function setupJournal() {
+  setupJournalTitle();
   $('jopen').onclick = openJournal;
   $('jback').onclick = () => { $('jr').hidden = true; };
   $('save').onclick = saveFlower;
@@ -1098,6 +1206,7 @@ function setupJournal() {
 
 setupControls();
 setupJournal();
+setupScrollFade();
 setStress(state.stress);
 updateActiveButtons();
 requestAnimationFrame(renderFrame);
