@@ -177,7 +177,8 @@ const state = {
   locked: false,                  // true while a session is running
   soundOn: true,
   lastCue: '',
-  lastMessage: ''
+  lastMessage: '',
+  pausedAt: null                  // time the session was paused, or null while running
 };
 
 const canvas = $('c');
@@ -326,7 +327,9 @@ function stopDrone() {
 const easeInOut = x => x * x * (3 - 2 * x);
 
 function getBreathState(t) {
-  let elapsed = t - state.phaseStart;
+  // while paused, the breathing clock stays frozen at the moment of the pause
+  const clock = (state.phase === 'breath' && state.pausedAt !== null) ? state.pausedAt : t;
+  let elapsed = clock - state.phaseStart;
 
   // breath -> pop
   if (state.phase === 'breath' && elapsed >= state.totalSeconds) {
@@ -334,6 +337,7 @@ function getBreathState(t) {
     state.phaseStart = t;
     elapsed = 0;
     stopDrone();
+    refreshGoLabel();
     [0, 4, 7].forEach((note, i) => setTimeout(() => playTone(state.scale[note], .13), i * 200));
   }
 
@@ -374,16 +378,18 @@ function getBreathState(t) {
       countdown = CYCLE_SECONDS - q;
     }
 
-    if (label !== state.lastCue) {
-      state.lastCue = label;
-      playBreathCue(label);
-    }
-
     const cycleNumber = Math.floor(elapsed / CYCLE_SECONDS) + 1;
-    showMessage(
-      label, hint, Math.ceil(countdown),
-      `cycle ${cycleNumber} of ${state.cycles} · ${formatTime(state.totalSeconds - elapsed)} left`
-    );
+    const cycleInfo = `cycle ${cycleNumber} of ${state.totalSeconds / CYCLE_SECONDS} · ${formatTime(state.totalSeconds - elapsed)} left`;
+
+    if (state.pausedAt !== null) {
+      showMessage('paused', 'change anything you like, then resume or start over.', '', cycleInfo);
+    } else {
+      if (label !== state.lastCue) {
+        state.lastCue = label;
+        playBreathCue(label);
+      }
+      showMessage(label, hint, Math.ceil(countdown), cycleInfo);
+    }
     return { bloom: .1 + .25 * k, phase };
   }
 
@@ -721,6 +727,7 @@ function startBreathing() {
 
   state.phase = 'breath';
   state.phaseStart = nowSeconds();
+  state.pausedAt = null;
   state.lastCue = '';
 
   if (!state.locked) {
@@ -729,8 +736,53 @@ function startBreathing() {
     setControlsLocked(true);
   }
 
-  $('go').textContent = 'restart';
+  refreshGoLabel();
   startDrone();
+}
+
+/** Freezes the session and unlocks the controls so things can be adjusted. */
+function pauseBreathing() {
+  state.pausedAt = nowSeconds();
+  stopDrone();
+  state.locked = false;
+  setControlsLocked(false);
+  refreshGoLabel();
+}
+
+/** Continues exactly where the pause happened (or starts fresh if the session length was changed). */
+function resumeBreathing() {
+  if (state.cycles * CYCLE_SECONDS !== state.totalSeconds) { startBreathing(); return; }
+
+  state.phaseStart += nowSeconds() - state.pausedAt;   // skip the time spent paused
+  state.pausedAt = null;
+  state.lastCue = '';
+  state.locked = true;
+  setControlsLocked(true);
+  refreshGoLabel();
+  startDrone();
+}
+
+/** The main button: begin / pause / resume / breathe again, depending on where the session is. */
+function handleGoButton() {
+  if (state.phase === 'breath') {
+    if (state.pausedAt === null) pauseBreathing();
+    else resumeBreathing();
+  } else {
+    startBreathing();
+  }
+}
+
+/** Keeps the main button's text (and the "start over" button) in sync with the session. */
+function refreshGoLabel() {
+  const paused = state.phase === 'breath' && state.pausedAt !== null;
+  let label = 'begin breathing';
+  if (state.phase === 'breath') {
+    label = !paused ? 'pause' : (state.cycles * CYCLE_SECONDS !== state.totalSeconds ? 'start' : 'resume');
+  } else if (state.phase !== 'bud') {
+    label = 'breathe again';
+  }
+  $('go').textContent = label;
+  $('rs').hidden = !paused;
 }
 
 function toggleSound() {
@@ -739,14 +791,18 @@ function toggleSound() {
   paintAccent();
   if (state.soundOn) {
     playTone(state.scale[4]);
-    if (state.phase === 'breath') startDrone();
+    if (state.phase === 'breath' && state.pausedAt === null) startDrone();
   } else {
     stopDrone();
   }
 }
 
 function setupControls() {
-  buildButtons(durationRow, DURATIONS.map(n => n + ' cycles'), i => { state.cycles = DURATIONS[i]; updateActiveButtons(); });
+  buildButtons(durationRow, DURATIONS.map(n => n + ' cycles'), i => {
+    state.cycles = DURATIONS[i];
+    updateActiveButtons();
+    refreshGoLabel();                // while paused, a new length means "start" instead of "resume"
+  });
   buildButtons(shapeRow, SHAPES.map(s => s.name), i => { state.shapeIndex = i; state.customShape = null; updateActiveButtons(); });
   buildButtons(styleRow, STYLES, i => { state.styleIndex = i; updateActiveButtons(); });
 
@@ -790,7 +846,15 @@ function setupControls() {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') setStress(state.stress - 1);
   };
 
-  $('go').onclick = startBreathing;
+  // "start over" only shows while paused
+  const startOverBtn = document.createElement('button');
+  startOverBtn.id = 'rs';
+  startOverBtn.textContent = 'start over';
+  startOverBtn.hidden = true;
+  startOverBtn.onclick = startBreathing;
+  $('go').after(startOverBtn);
+
+  $('go').onclick = handleGoButton;
   $('snd').onclick = toggleSound;
 
   // Tap the flower to wiggle it
