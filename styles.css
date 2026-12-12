@@ -2,7 +2,6 @@
    stress to flower
    ========================================================== */
 
-
 /* ---------- Theme & base ---------- */
 :root {
   --bg: #000;
@@ -11,6 +10,8 @@
   --line: rgba(255, 255, 255, .3);
   --font: Montserrat, 'Helvetica Neue', Arial, sans-serif;
 
+  --flower: 32vh;                  /* flower size is tied to window height so the controls stay reachable */
+
   color-scheme: dark;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
@@ -18,7 +19,8 @@
 }
 
 html {
-  scroll-padding-top: env(safe-area-inset-top, 0px);
+  /* keeps focused / scrolled-to controls clear of the pinned panel (--panel-h is set in script.js) */
+  scroll-padding-top: calc(env(safe-area-inset-top, 0px) + var(--panel-h, 0px) + 1rem);
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
 }
@@ -37,7 +39,9 @@ main {
   padding: 1.75rem 1rem 2.5rem;
 }
 
-/* ---------- Title ---------- */
+/* ---------- Title (fades out as you scroll, see script.js) ---------- */
+.intro { margin-bottom: .5rem; will-change: opacity; }
+
 h1 {
   font-weight: 100;
   font-size: clamp(4rem, 18vw, 6.75rem);
@@ -59,11 +63,36 @@ h1 .to  { margin-left: .42em; }
   line-height: 1.45;
 }
 
-/* ---------- Flower canvas ---------- */
+/* ---------- Pinned panel: flower + breathing guide ----------
+   Sticks to the top of the window. Its bottom edge fades to black,
+   so anything scrolling up underneath softly disappears. */
+.panel {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 4;
+  background: var(--bg);
+  padding: .5rem 0 .25rem;
+}
+
+.panel::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 2.5rem;
+  background: linear-gradient(var(--bg), rgba(0, 0, 0, 0));
+  pointer-events: none;
+}
+
+/* 'svh' = window height that ignores the phone's collapsing address bar (falls back to 'vh') */
+@supports (height: 1svh) {
+  :root { --flower: 32svh; }
+}
+
 .stage {
   position: relative;
-  width: 100%;
-  max-width: 32.5rem;
+  width: min(100%, var(--flower));
   margin: 0;
 }
 
@@ -77,24 +106,25 @@ canvas {
 }
 
 /* ---------- Breathing guide text ----------
-   min-height reserves just enough room for the tallest state
-   (count + word + hint + cycle line) so the layout doesn't jump. */
+   The big count sits beside the words to keep the pinned panel short. */
 #say {
-  min-height: 9.5rem;
+  min-height: 5.75rem;
   max-width: 28.75rem;
   margin: 0;
   padding: .25rem 0 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
 }
 
-/* very narrow phones (<= 340px): text wraps to an extra line */
-@media (max-width: 21.25em) {
-  #say { min-height: 10.75rem; }
-}
-
-.cn  { font-size: 3.5rem; font-weight: 100; line-height: 1; }
+.cn  { flex: none; width: 2.5rem; font-size: 3.5rem; font-weight: 100; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.msg { flex: 1; min-width: 0; }
 .ph  { font-size: 1rem; letter-spacing: .25em; text-transform: uppercase; font-weight: 300; margin-top: .375rem; }
 .ins { font-size: .875rem; color: #ddd; margin-top: .625rem; line-height: 1.45; }
 .cyc { font-size: .6875rem; letter-spacing: .2em; color: var(--dim); margin-top: .625rem; text-transform: uppercase; }
+
+/* tighter buttons row inside the pinned panel */
+.panel-side .row { margin: .5rem 0; }
 
 /* ---------- Buttons ---------- */
 .row {
@@ -244,6 +274,26 @@ button svg { width: 1.4em; height: 1.4em; flex: none; }
   margin: 1.375rem 0 .375rem;
 }
 
+/* the title is editable: tap it to name today's theme */
+#jt {
+  outline: none;
+  cursor: text;
+  overflow-wrap: anywhere;
+  caret-color: var(--fg);
+}
+
+#jt.long { font-size: clamp(2rem, 9vw, 3.25rem); line-height: 1.05; }
+
+#jt:focus { border-bottom: 1px solid var(--line); }
+
+.hint {
+  margin: .5rem 0 0;
+  font-size: .625rem;
+  letter-spacing: .15em;
+  color: var(--dim);
+  text-transform: uppercase;
+}
+
 #jd {
   color: var(--dim);
   letter-spacing: .12em;
@@ -277,4 +327,40 @@ textarea {
 }
 
 textarea:focus { border-color: #fff; }
+
+
+/* ==========================================================
+   Tablet and up (>= 768px)
+   ========================================================== */
+@media (min-width: 48em) {
+  main { max-width: 60rem; padding: 2.5rem 2rem 3.5rem; }
+
+  /* controls stay a comfortable reading width */
+  .controls { max-width: 37.5rem; }
+
+  /* a bigger flower */
+  :root { --flower: 46vh; }
+  @supports (height: 1svh) {
+    :root { --flower: 46svh; }
+  }
+  .stage { width: min(100%, var(--flower), 34rem); }
+
+  .jin { max-width: 44rem; }
+  #jimg { max-width: 24rem; }
+}
+
+/* ==========================================================
+   Desktop (>= 1024px): flower on the left, breathing guide on the right
+   ========================================================== */
+@media (min-width: 64em) {
+  html { font-size: 112.5%; }          /* everything in rem grows 12.5% */
+
+  .panel {
+    display: grid;
+    grid-template-columns: min(var(--flower), 34rem) minmax(0, 1fr);
+    column-gap: 2.5rem;
+    align-items: center;
+  }
+}
+
 
