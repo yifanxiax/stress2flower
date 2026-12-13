@@ -399,7 +399,6 @@ html.focus .pin {
   overflow: auto;
   padding: max(1rem, env(safe-area-inset-top, 0px)) 1rem max(1rem, env(safe-area-inset-bottom, 0px));
   text-align: center;
-  animation: focus-in .6s ease both;
 }
 
 html.focus .pin::after { display: none; }
@@ -421,17 +420,31 @@ html.focus #say {
 /* guide text and buttons fade in after the flower starts to zoom */
 html.focus .pin > :not(.stage) { animation: focus-rise .7s .2s ease both; }
 
-@keyframes focus-in   { from { background-color: transparent; } }
 @keyframes focus-rise { from { opacity: 0; transform: translateY(.75rem); } }
 
-/* zooming back: the page fades in behind the shrinking flower */
-html.returning main > :not(.pin) { animation: page-in .7s ease both; }
+/* the veil: a black layer over the page (but under the flower) that tones everything down
+   when you start, and fades away when you pause */
+#veil {
+  position: fixed;
+  inset: 0;
+  z-index: 3;                              /* above the page, below the pinned flower */
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .8s ease;
+}
+
+html.veil #veil { opacity: 1; transition-duration: .45s; }   /* dims quickly, returns slowly */
+
+/* the buttons under the flower fade in again as it zooms back */
+html.returning .pin .row { animation: page-in .9s ease both; }
 @keyframes page-in { from { opacity: 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   html.focus .pin,
   html.focus .pin > :not(.stage),
-  html.returning main > :not(.pin) { animation: none; }
+  html.returning .pin .row { animation: none; }
+  #veil { transition: none; }
 }
 
 /* short windows (small phones, landscape): a slightly smaller flower so everything still fits */
