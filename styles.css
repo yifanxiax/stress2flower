@@ -109,7 +109,7 @@ h1 .to  { margin-left: .42em; }
 .pin.stuck::after { opacity: 1; }
 
 /* the start / sound buttons ride along with the flower */
-.pin .row { margin: .625rem 0 0; justify-content: center; }
+.pin .row { margin: .625rem 0 0; }
 
 /* 'svh' = window height that ignores the phone's collapsing address bar (falls back to 'vh') */
 @supports (height: 1svh) {
@@ -119,7 +119,7 @@ h1 .to  { margin-left: .42em; }
 .stage {
   position: relative;
   width: min(100%, var(--flower), 32.5rem);
-  margin: 0 auto;                  /* centred */
+  margin: 0;
 }
 
 canvas {
@@ -379,4 +379,67 @@ textarea:focus { border-color: #fff; }
    ========================================================== */
 @media (min-width: 64em) {
   html { font-size: 112.5%; }          /* everything in rem grows 12.5% */
+}
+
+
+/* ==========================================================
+   Focus mode: while you breathe, the flower, buttons and guide
+   fill the whole window (see setFocus in script.js)
+   ========================================================== */
+html.focus { overflow: hidden; }
+
+html.focus .pin {
+  position: fixed;
+  inset: 0;
+  z-index: 6;                              /* above the page, like the journal */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  overflow: auto;
+  padding: max(1rem, env(safe-area-inset-top, 0px)) 1rem max(1rem, env(safe-area-inset-bottom, 0px));
+  text-align: center;
+  animation: focus-in .6s ease both;
+}
+
+html.focus .pin::after { display: none; }
+
+html.focus .stage { width: min(86vw, 52vh, 40rem); }
+@supports (height: 1svh) {
+  html.focus .stage { width: min(86vw, 52svh, 40rem); }
+}
+
+html.focus .pin .row { justify-content: center; margin-top: 1.25rem; }
+
+html.focus #say {
+  width: 100%;
+  max-width: 28.75rem;
+  margin: 0 auto;
+  padding-top: .75rem;
+}
+
+/* guide text and buttons fade in after the flower starts to zoom */
+html.focus .pin > :not(.stage) { animation: focus-rise .7s .2s ease both; }
+
+@keyframes focus-in   { from { background-color: transparent; } }
+@keyframes focus-rise { from { opacity: 0; transform: translateY(.75rem); } }
+
+/* zooming back: the page fades in behind the shrinking flower */
+html.returning main > :not(.pin) { animation: page-in .7s ease both; }
+@keyframes page-in { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  html.focus .pin,
+  html.focus .pin > :not(.stage),
+  html.returning main > :not(.pin) { animation: none; }
+}
+
+/* short windows (small phones, landscape): a slightly smaller flower so everything still fits */
+@media (max-height: 34rem) {
+  html.focus .stage { width: min(82vw, 44vh, 40rem); }
+  @supports (height: 1svh) {
+    html.focus .stage { width: min(82vw, 44svh, 40rem); }
+  }
+  html.focus #say { padding-top: .25rem; }
+  html.focus .pin .row { margin-top: .75rem; }
 }
