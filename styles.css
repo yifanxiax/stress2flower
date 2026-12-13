@@ -1,5 +1,12 @@
 /* ==========================================================
    stress to flower
+   ----------------------------------------------------------
+   Sizes are in rem (1rem = the browser's text size, 16px by
+   default) so the page scales with the user's settings.
+   1px hairlines stay in px on purpose.
+   Breakpoints: 48em (tablet, 768px) and 64em (desktop, 1024px).
+   Layout: one column. Only the flower and its start / sound buttons (.pin) stay pinned
+   at the top; the breathing text and controls scroll underneath.
    ========================================================== */
 
 /* ---------- Theme & base ---------- */
@@ -10,7 +17,7 @@
   --line: rgba(255, 255, 255, .3);
   --font: Montserrat, 'Helvetica Neue', Arial, sans-serif;
 
-  --flower: 38vh;                  /* flower size is tied to window height so the controls stay reachable */
+  --flower: 34vh;                  /* flower size is tied to window height so the controls stay reachable */
 
   color-scheme: dark;
   box-sizing: border-box;
@@ -101,9 +108,12 @@ h1 .to  { margin-left: .42em; }
 
 .pin.stuck::after { opacity: 1; }
 
+/* the start / sound buttons ride along with the flower */
+.pin .row { margin: .625rem 0 0; }
+
 /* 'svh' = window height that ignores the phone's collapsing address bar (falls back to 'vh') */
 @supports (height: 1svh) {
-  :root { --flower: 38svh; }
+  :root { --flower: 34svh; }
 }
 
 .stage {
@@ -355,9 +365,9 @@ textarea:focus { border-color: #fff; }
   main { padding: 2.5rem 2rem 3.5rem; }
 
   /* a bigger flower */
-  :root { --flower: 46vh; }
+  :root { --flower: 40vh; }
   @supports (height: 1svh) {
-    :root { --flower: 46svh; }
+    :root { --flower: 40svh; }
   }
 
   .jin { max-width: 44rem; }
@@ -370,5 +380,3 @@ textarea:focus { border-color: #fff; }
 @media (min-width: 64em) {
   html { font-size: 112.5%; }          /* everything in rem grows 12.5% */
 }
-
-
