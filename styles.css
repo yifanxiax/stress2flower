@@ -109,7 +109,7 @@ h1 .to  { margin-left: .42em; }
 .pin.stuck::after { opacity: 1; }
 
 /* the start / sound buttons ride along with the flower */
-.pin .row { margin: .625rem 0 0; justify-content: center; }
+.pin .row { margin: .625rem 0 0; }
 
 /* 'svh' = window height that ignores the phone's collapsing address bar (falls back to 'vh') */
 @supports (height: 1svh) {
