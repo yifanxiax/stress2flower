@@ -796,19 +796,44 @@ function refreshGoLabel() {
    ========================================================== */
 
 /**
- * Turns focus mode on or off. The flower "zooms" between its place in the
- * page and the full window (FLIP animation: measure, switch, then animate
- * from the old position to the new one).
+ * Turns focus mode on or off.
+ *  on:  the page dims to black first, then the flower zooms out to fill the window
+ *  off: the flower zooms back to its place while the page fades back in
  */
 function setFocus(on) {
   if (!!state.focused === on) return;
   state.focused = on;
+  const token = state.focusToken = (state.focusToken || 0) + 1;
 
+  const root = document.documentElement;
+  const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (on) {
+    root.classList.add('veil');                         // page tones down to black (CSS transition)
+    const zoomOut = () => { if (state.focusToken === token) applyFocus(true); };
+    if (reduceMotion) zoomOut(); else setTimeout(zoomOut, 380);
+  } else {
+    if (state.focusApplied) {                           // (skipped if you paused before the zoom began)
+      applyFocus(false);
+      root.classList.add('returning');
+      setTimeout(() => root.classList.remove('returning'), 800);
+    }
+    root.classList.remove('veil');                      // page fades back in
+  }
+}
+
+/**
+ * Switches the layout between "in the page" and "full window", and animates
+ * the flower between the two (FLIP: measure, switch, then animate from the
+ * old position to the new one).
+ */
+function applyFocus(on) {
   const root = document.documentElement;
   const stage = document.querySelector('.stage');
   const pin = document.querySelector('.pin');
   const say = $('say');
   if (!stage || !pin || !say) return;
+  state.focusApplied = on;
 
   const first = stage.getBoundingClientRect();
 
@@ -821,24 +846,22 @@ function setFocus(on) {
   else state.sayMarker.after(say);
 
   root.classList.toggle('focus', on);
-  if (!on) {
-    root.classList.add('returning');
-    setTimeout(() => root.classList.remove('returning'), 700);
-  }
 
-  // animate the flower from where it was to where it is now
   const last = stage.getBoundingClientRect();
   const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduceMotion || !last.width) return;
 
+  const duration = on ? 1.1 : .9;
   stage.style.transition = 'none';
   stage.style.transformOrigin = '0 0';
   stage.style.transform =
     `translate(${first.left - last.left}px, ${first.top - last.top}px) scale(${first.width / last.width})`;
-  stage.getBoundingClientRect();                       // force the browser to apply it
-  stage.style.transition = 'transform .7s cubic-bezier(.22, .7, .2, 1)';
+  stage.getBoundingClientRect();                        // force the browser to apply it
+  stage.style.transition = `transform ${duration}s cubic-bezier(.5, 0, .15, 1)`;   // slow start, long soft landing
   stage.style.transform = '';
-  setTimeout(() => { stage.style.transition = ''; stage.style.transformOrigin = ''; }, 750);
+  setTimeout(() => {
+    if (!stage.style.transform) { stage.style.transition = ''; stage.style.transformOrigin = ''; }
+  }, duration * 1000 + 50);
 }
 
 function toggleSound() {
