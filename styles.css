@@ -17,7 +17,7 @@
   --line: rgba(255, 255, 255, .3);
   --font: Montserrat, 'Helvetica Neue', Arial, sans-serif;
 
-  --flower: 34vh;                  /* flower size is tied to window height so the controls stay reachable */
+  --flower: 40vh;                  /* flower size is tied to window height so the controls stay reachable */
 
   color-scheme: dark;
   box-sizing: border-box;
@@ -109,17 +109,17 @@ h1 .to  { margin-left: .42em; }
 .pin.stuck::after { opacity: 1; }
 
 /* the start / sound buttons ride along with the flower */
-.pin .row { margin: .625rem 0 0; }
+.pin .row { margin: .625rem 0 0; justify-content: center; }
 
 /* 'svh' = window height that ignores the phone's collapsing address bar (falls back to 'vh') */
 @supports (height: 1svh) {
-  :root { --flower: 34svh; }
+  :root { --flower: 40svh; }
 }
 
 .stage {
   position: relative;
   width: min(100%, var(--flower), 32.5rem);
-  margin: 0;
+  margin: 0 auto;                  /* centred */
 }
 
 canvas {
@@ -365,9 +365,9 @@ textarea:focus { border-color: #fff; }
   main { padding: 2.5rem 2rem 3.5rem; }
 
   /* a bigger flower */
-  :root { --flower: 40vh; }
+  :root { --flower: 46vh; }
   @supports (height: 1svh) {
-    :root { --flower: 40svh; }
+    :root { --flower: 46svh; }
   }
 
   .jin { max-width: 44rem; }
