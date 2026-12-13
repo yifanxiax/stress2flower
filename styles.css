@@ -10,7 +10,7 @@
   --line: rgba(255, 255, 255, .3);
   --font: Montserrat, 'Helvetica Neue', Arial, sans-serif;
 
-  --flower: 32vh;                  /* flower size is tied to window height so the controls stay reachable */
+  --flower: 38vh;                  /* flower size is tied to window height so the controls stay reachable */
 
   color-scheme: dark;
   box-sizing: border-box;
@@ -19,11 +19,14 @@
 }
 
 html {
-  /* keeps focused / scrolled-to controls clear of the pinned panel (--panel-h is set in script.js) */
-  scroll-padding-top: calc(env(safe-area-inset-top, 0px) + var(--panel-h, 0px) + 1rem);
+  /* keeps focused / scrolled-to controls clear of the pinned flower (--pin-h is set in script.js) */
+  scroll-padding-top: calc(env(safe-area-inset-top, 0px) + var(--pin-h, 0px) + 1rem);
   background: var(--bg);
   -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;      /* no double-tap-to-zoom anywhere (pinch zoom still works) */
 }
+
+* { -webkit-tap-highlight-color: transparent; }
 
 body {
   margin: 0;
@@ -63,36 +66,49 @@ h1 .to  { margin-left: .42em; }
   line-height: 1.45;
 }
 
-/* ---------- Pinned panel: flower + breathing guide ----------
-   Sticks to the top of the window. Its bottom edge fades to black,
-   so anything scrolling up underneath softly disappears. */
-.panel {
+/* ---------- Pinned flower ----------
+   Sticks to the top of the window. While it is stuck, a soft fade
+   appears under it so anything scrolling up beneath it melts into black. */
+.pin {
   position: sticky;
   top: env(safe-area-inset-top, 0px);
   z-index: 4;
   background: var(--bg);
-  padding: .5rem 0 .25rem;
+  padding: .5rem 0;
 }
 
-.panel::after {
+.pin::after {
   content: '';
   position: absolute;
   left: 0;
   right: 0;
   top: 100%;
-  height: 2.5rem;
-  background: linear-gradient(var(--bg), rgba(0, 0, 0, 0));
+  height: 4.5rem;
+  /* eased: starts solid, ends clear, no hard edge */
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, .87) 18%,
+    rgba(0, 0, 0, .66) 38%,
+    rgba(0, 0, 0, .38) 60%,
+    rgba(0, 0, 0, .14) 80%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  opacity: 0;
+  transition: opacity .25s ease;
   pointer-events: none;
 }
 
+.pin.stuck::after { opacity: 1; }
+
 /* 'svh' = window height that ignores the phone's collapsing address bar (falls back to 'vh') */
 @supports (height: 1svh) {
-  :root { --flower: 32svh; }
+  :root { --flower: 38svh; }
 }
 
 .stage {
   position: relative;
-  width: min(100%, var(--flower));
+  width: min(100%, var(--flower), 32.5rem);
   margin: 0;
 }
 
@@ -103,28 +119,27 @@ canvas {
   background: #000;
   cursor: pointer;
   touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
-/* ---------- Breathing guide text ----------
-   The big count sits beside the words to keep the pinned panel short. */
+/* ---------- Breathing guide text ---------- */
 #say {
-  min-height: 5.75rem;
+  min-height: 9.5rem;
   max-width: 28.75rem;
   margin: 0;
   padding: .25rem 0 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 1rem;
 }
 
-.cn  { flex: none; width: 2.5rem; font-size: 3.5rem; font-weight: 100; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
-.msg { flex: 1; min-width: 0; }
+.cn  { font-size: 3.5rem; font-weight: 100; line-height: 1; font-variant-numeric: tabular-nums; }
 .ph  { font-size: 1rem; letter-spacing: .25em; text-transform: uppercase; font-weight: 300; margin-top: .375rem; }
 .ins { font-size: .875rem; color: #ddd; margin-top: .625rem; line-height: 1.45; }
 .cyc { font-size: .6875rem; letter-spacing: .2em; color: var(--dim); margin-top: .625rem; text-transform: uppercase; }
 
-/* tighter buttons row inside the pinned panel */
-.panel-side .row { margin: .5rem 0; }
+@media (max-width: 21.25em) {
+  #say { min-height: 10.75rem; }   /* very narrow phones wrap the text onto more lines */
+}
 
 /* ---------- Buttons ---------- */
 .row {
@@ -145,6 +160,10 @@ button {
   padding: .625rem .875rem;
   border-radius: 999px;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 button.on { background: #fff; color: #000; }
@@ -320,7 +339,7 @@ textarea {
   border: 1px solid var(--line);
   border-radius: .875rem;
   padding: .75rem .875rem;
-  font: 200 .9375rem/1.6 var(--font);
+  font: 200 1rem/1.6 var(--font);       /* 16px minimum: smaller text makes iPhone zoom in when you tap the box */
   resize: vertical;
   margin-top: .625rem;
   outline: none;
@@ -333,34 +352,23 @@ textarea:focus { border-color: #fff; }
    Tablet and up (>= 768px)
    ========================================================== */
 @media (min-width: 48em) {
-  main { max-width: 60rem; padding: 2.5rem 2rem 3.5rem; }
-
-  /* controls stay a comfortable reading width */
-  .controls { max-width: 37.5rem; }
+  main { padding: 2.5rem 2rem 3.5rem; }
 
   /* a bigger flower */
   :root { --flower: 46vh; }
   @supports (height: 1svh) {
     :root { --flower: 46svh; }
   }
-  .stage { width: min(100%, var(--flower), 34rem); }
 
   .jin { max-width: 44rem; }
   #jimg { max-width: 24rem; }
 }
 
 /* ==========================================================
-   Desktop (>= 1024px): flower on the left, breathing guide on the right
+   Desktop (>= 1024px)
    ========================================================== */
 @media (min-width: 64em) {
   html { font-size: 112.5%; }          /* everything in rem grows 12.5% */
-
-  .panel {
-    display: grid;
-    grid-template-columns: min(var(--flower), 34rem) minmax(0, 1fr);
-    column-gap: 2.5rem;
-    align-items: center;
-  }
 }
 
 
