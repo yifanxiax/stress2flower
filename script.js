@@ -348,6 +348,8 @@ function getBreathState(t) {
     $('aff').classList.add('on');
     state.locked = false;
     setControlsLocked(false);
+    // let the finished flower and "well done" sit full-screen for a moment, then zoom back
+    setTimeout(() => { if (state.phase === 'open') setFocus(false); }, 3000);
   }
 
   const phase = state.phase;
@@ -783,6 +785,60 @@ function refreshGoLabel() {
   }
   $('go').textContent = label;
   $('rs').hidden = !paused;
+
+  // full-screen while the breath (and the bloom) is running; back to the page when paused
+  setFocus(state.phase === 'breath' ? !paused : state.phase === 'pop');
+}
+
+/* ==========================================================
+   Focus mode: the flower, buttons and guide fill the whole window
+   while you breathe, then zoom back into the page when you pause
+   ========================================================== */
+
+/**
+ * Turns focus mode on or off. The flower "zooms" between its place in the
+ * page and the full window (FLIP animation: measure, switch, then animate
+ * from the old position to the new one).
+ */
+function setFocus(on) {
+  if (!!state.focused === on) return;
+  state.focused = on;
+
+  const root = document.documentElement;
+  const stage = document.querySelector('.stage');
+  const pin = document.querySelector('.pin');
+  const say = $('say');
+  if (!stage || !pin || !say) return;
+
+  const first = stage.getBoundingClientRect();
+
+  // the breathing text lives in the page, but joins the flower while full-screen
+  if (!state.sayMarker) {
+    state.sayMarker = document.createComment('say');
+    say.before(state.sayMarker);
+  }
+  if (on) pin.appendChild(say);
+  else state.sayMarker.after(say);
+
+  root.classList.toggle('focus', on);
+  if (!on) {
+    root.classList.add('returning');
+    setTimeout(() => root.classList.remove('returning'), 700);
+  }
+
+  // animate the flower from where it was to where it is now
+  const last = stage.getBoundingClientRect();
+  const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduceMotion || !last.width) return;
+
+  stage.style.transition = 'none';
+  stage.style.transformOrigin = '0 0';
+  stage.style.transform =
+    `translate(${first.left - last.left}px, ${first.top - last.top}px) scale(${first.width / last.width})`;
+  stage.getBoundingClientRect();                       // force the browser to apply it
+  stage.style.transition = 'transform .7s cubic-bezier(.22, .7, .2, 1)';
+  stage.style.transform = '';
+  setTimeout(() => { stage.style.transition = ''; stage.style.transformOrigin = ''; }, 750);
 }
 
 function toggleSound() {
@@ -871,6 +927,11 @@ function setupControls() {
     if (now - lastTap < 350) e.preventDefault();
     lastTap = now;
   }, { passive: false });
+
+  // Esc pauses (and so leaves full-screen)
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && state.focused && state.phase === 'breath' && state.pausedAt === null) pauseBreathing();
+  });
 
   // Soft click sound on any button (except the sound toggle itself)
   document.addEventListener('pointerdown', e => {
