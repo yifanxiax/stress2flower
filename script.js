@@ -216,11 +216,9 @@ function showMessage(title, hint, count = '', cycleInfo = '') {
   state.lastMessage = key;
   $('say').innerHTML =
     (count !== '' ? `<div class="cn">${count}</div>` : '') +
-    '<div class="msg">' +
-      `<div class="ph">${title}</div>` +
-      `<div class="ins">${hint}</div>` +
-      (cycleInfo ? `<div class="cyc">${cycleInfo}</div>` : '') +
-    '</div>';
+    `<div class="ph">${title}</div>` +
+    `<div class="ins">${hint}</div>` +
+    (cycleInfo ? `<div class="cyc">${cycleInfo}</div>` : '');
 }
 
 
@@ -865,6 +863,15 @@ function setupControls() {
     playTone(pick(state.scale), .14);
   };
 
+  // iPhone: tapping the flower quickly again and again is read as a double-tap and zooms the page.
+  // touch-action (see CSS) covers most cases; this catches the rest.
+  let lastTap = 0;
+  canvas.addEventListener('touchend', e => {
+    const now = Date.now();
+    if (now - lastTap < 350) e.preventDefault();
+    lastTap = now;
+  }, { passive: false });
+
   // Soft click sound on any button (except the sound toggle itself)
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest('button');
@@ -1163,25 +1170,35 @@ function setupJournalTitle() {
   });
 }
 
-/** The title block fades out as you scroll it away (the flower panel stays pinned). */
+/**
+ * Scroll effects:
+ *  - the title block fades out as it scrolls away
+ *  - the pinned flower gets a soft fade underneath ONLY while it is stuck,
+ *    so content scrolling up beneath it melts into the black
+ */
 function setupScrollFade() {
   const intro = document.querySelector('.intro');
-  if (!intro) return;
+  const pin = document.querySelector('.pin');
+  if (!intro || !pin) return;
 
-  // tell the CSS how tall the pinned panel is, so focused controls never hide behind it
-  const panel = document.querySelector('.panel');
-  if (panel && 'ResizeObserver' in window) {
-    new ResizeObserver(() => {
-      document.documentElement.style.setProperty('--panel-h', panel.offsetHeight + 'px');
-    }).observe(panel);
-  }
+  // tell the CSS how tall the pinned flower is, so focused controls never hide behind it
+  const setPinHeight = () =>
+    document.documentElement.style.setProperty('--pin-h', pin.offsetHeight + 'px');
+  if ('ResizeObserver' in window) new ResizeObserver(setPinHeight).observe(pin);
+  setPinHeight();
 
   let waiting = false;
   const update = () => {
     waiting = false;
-    const fadeDistance = intro.offsetHeight * .8;
+
+    // title: fully visible at the top, gone by the time it is ~60% scrolled away
+    const fadeDistance = Math.max(1, intro.offsetHeight * .6);
     const progress = Math.min(1, Math.max(0, window.scrollY / fadeDistance));
     intro.style.opacity = String(1 - progress);
+
+    // flower: "stuck" once its top edge has reached its pinned position
+    const stickyTop = parseFloat(getComputedStyle(pin).top) || 0;
+    pin.classList.toggle('stuck', pin.getBoundingClientRect().top <= stickyTop + 1 && window.scrollY > 0);
   };
 
   window.addEventListener('scroll', () => {
