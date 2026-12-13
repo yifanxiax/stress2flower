@@ -360,6 +360,13 @@ function getBreathState(t) {
   }
 
   if (phase === 'breath') {
+    // lead-in: the page is still fading and the flower still zooming, so the first inhale waits
+    if (elapsed < 0 && state.pausedAt === null) {
+      showMessage('get ready', 'settle in. we begin in a moment.');
+      return { bloom: .1, phase };
+    }
+    elapsed = Math.max(0, elapsed);
+
     const q = elapsed % CYCLE_SECONDS;
     let k, label, hint, countdown;
 
@@ -721,14 +728,25 @@ function newColor() {
   state.wiggleStart = nowSeconds();
 }
 
+/**
+ * How long the first inhale waits so it isn't missed while the page fades to black
+ * and the flower zooms to full screen (matches the timings in setFocus / applyFocus).
+ */
+function focusLeadSeconds() {
+  if (state.focused) return 0;                          // already full-screen: nothing to wait for
+  const reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return reduceMotion ? .4 : 1.5;
+}
+
 function startBreathing() {
+  const lead = focusLeadSeconds();
   state.totalSeconds = state.cycles * CYCLE_SECONDS;
   newAffirmation();
   $('aff').textContent = affirmation();
   $('aff').classList.remove('on');
 
   state.phase = 'breath';
-  state.phaseStart = nowSeconds();
+  state.phaseStart = nowSeconds() + lead;               // counting begins after the zoom
   state.pausedAt = null;
   state.lastCue = '';
 
@@ -755,7 +773,10 @@ function pauseBreathing() {
 function resumeBreathing() {
   if (state.cycles * CYCLE_SECONDS !== state.totalSeconds) { startBreathing(); return; }
 
-  state.phaseStart += nowSeconds() - state.pausedAt;   // skip the time spent paused
+  const now = nowSeconds();
+  const lead = focusLeadSeconds();
+  if (state.pausedAt < state.phaseStart) state.phaseStart = now + lead;           // paused during the lead-in
+  else state.phaseStart += (now - state.pausedAt) + lead;                         // skip the pause, wait for the zoom
   state.pausedAt = null;
   state.lastCue = '';
   state.locked = true;
