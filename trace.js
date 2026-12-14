@@ -15,18 +15,22 @@
 
   /* ---------- settings ---------- */
   const COLORS = ['#39ff88', '#2f7bff', '#ff2fb3', '#ff2a1f', '#ff8c00', '#ffeb00', '#00e6ff'];
-  const U     = 3;     // size of one "pixel" in the flower (CSS px). Bigger = chunkier flowers
+  const U     = 4;     // size of one dot in the flower (CSS px). Bigger = chunkier flowers
   const GAP   = 26;    // how far the mouse travels before the next flower appears (px)
   const LIFE  = 1.8;   // seconds from bud to gone
   const RISE  = 8;     // how far a flower floats upward over its life (px/sec)
   const MAX   = 70;    // most flowers alive at once
+  const DOT   = .95;   // dot size inside its cell: 1 = touching neighbors, lower = more gap
 
   /* ---------- canvas that sits over the page but never blocks clicks ---------- */
   const cv = document.createElement('canvas');
   cv.setAttribute('aria-hidden', 'true');
   Object.assign(cv.style, {
     position: 'fixed', inset: '0', width: '100%', height: '100%',
-    pointerEvents: 'none', zIndex: '9'
+    pointerEvents: 'none', zIndex: '9',
+    // styles.css has a global `canvas { background: #000 }` rule for the main flower;
+    // this keeps the trail layer see-through so the page stays visible underneath
+    background: 'transparent', cursor: 'default'
   });
   document.body.appendChild(cv);
   const ctx = cv.getContext('2d');
@@ -62,6 +66,13 @@
     if (!raf) raf = requestAnimationFrame(tick);
   }
 
+  // one round dot centered in a grid cell (DOT < 1 leaves a little gap between neighbors)
+  function dot(x, y, u) {
+    ctx.beginPath();
+    ctx.arc(x + u / 2, y + u / 2, u * DOT / 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   function drawFlower(f, age) {
     const u     = U * dpr;
     const bloom = Math.min(1, age / (LIFE * .4));                 // 0 → 1 over the first 40% of its life
@@ -75,10 +86,10 @@
     ctx.globalAlpha = fade;
     ctx.fillStyle = f.c;
     for (let s = 1; s <= stage; s++) {
-      for (const [dx, dy] of STAGES[s]) ctx.fillRect(px + dx * u, py + dy * u, u, u);
+      for (const [dx, dy] of STAGES[s]) dot(px + dx * u, py + dy * u, u);
     }
     ctx.fillStyle = stage ? '#fff' : f.c;                         // bud is colored, bloom has a white center
-    ctx.fillRect(px, py, u, u);
+    dot(px, py, u);
   }
 
   function tick(now) {
