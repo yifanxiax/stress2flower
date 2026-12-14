@@ -1,10 +1,14 @@
 /* ==========================================================
-   trace.js: tiny pixel flowers that bloom behind your mouse
+   trace.js: tiny dot flowers that bloom behind your mouse
    ----------------------------------------------------------
    Desktop with a real mouse only (touch screens and phones skip it),
    and it stays off if the visitor prefers reduced motion.
    It also pauses while breathing focus mode is on (html.focus),
    so the session stays calm.
+
+   The flowers sit BEHIND the page text: the layer is placed under the
+   page content, and the body background is made see-through (the <html>
+   element already paints the black, so nothing looks different).
 
    Tweak the numbers in the first block.
    ========================================================== */
@@ -15,24 +19,26 @@
 
   /* ---------- settings ---------- */
   const COLORS = ['#39ff88', '#2f7bff', '#ff2fb3', '#ff2a1f', '#ff8c00', '#ffeb00', '#00e6ff'];
-  const U     = 4;     // size of one dot in the flower (CSS px). Bigger = chunkier flowers
+  const U     = 3;     // size of one dot (CSS px). The whole flower is 3 dots wide, so keep it small
   const GAP   = 26;    // how far the mouse travels before the next flower appears (px)
   const LIFE  = 1.8;   // seconds from bud to gone
   const RISE  = 8;     // how far a flower floats upward over its life (px/sec)
   const MAX   = 70;    // most flowers alive at once
   const DOT   = .95;   // dot size inside its cell: 1 = touching neighbors, lower = more gap
+  const ALPHA = .65;   // strongest opacity a flower ever reaches (0.65 = 65%)
 
-  /* ---------- canvas that sits over the page but never blocks clicks ---------- */
+  /* ---------- layer: behind the text, never blocks clicks ---------- */
+  document.body.style.background = 'transparent';   // <html> still paints the black
   const cv = document.createElement('canvas');
   cv.setAttribute('aria-hidden', 'true');
   Object.assign(cv.style, {
     position: 'fixed', inset: '0', width: '100%', height: '100%',
-    pointerEvents: 'none', zIndex: '9',
+    pointerEvents: 'none', zIndex: '-1',
     // styles.css has a global `canvas { background: #000 }` rule for the main flower;
-    // this keeps the trail layer see-through so the page stays visible underneath
+    // this keeps the trail layer see-through
     background: 'transparent', cursor: 'default'
   });
-  document.body.appendChild(cv);
+  document.body.prepend(cv);
   const ctx = cv.getContext('2d');
 
   let dpr = 1;
@@ -44,13 +50,8 @@
   fit();
   addEventListener('resize', fit);
 
-  /* ---------- flower shape: each stage adds more pixels around the center ---------- */
-  const STAGES = [
-    [],                                         // 0  bud (just the center pixel)
-    [[0, -1], [1, 0], [0, 1], [-1, 0]],         // 1  first petals
-    [[-1, -1], [1, -1], [1, 1], [-1, 1]],       // 2  petals fill in
-    [[0, -2], [2, 0], [0, 2], [-2, 0]]          // 3  tips reach out: fully open
-  ];
+  /* a small cross: four petals around the center */
+  const CROSS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
   let flowers = [];
   let raf = 0;
@@ -66,30 +67,32 @@
     if (!raf) raf = requestAnimationFrame(tick);
   }
 
-  // one round dot centered in a grid cell (DOT < 1 leaves a little gap between neighbors)
-  function dot(x, y, u) {
+  function dot(cx, cy, r) {
     ctx.beginPath();
-    ctx.arc(x + u / 2, y + u / 2, u * DOT / 2, 0, Math.PI * 2);
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
     ctx.fill();
   }
 
   function drawFlower(f, age) {
     const u     = U * dpr;
-    const bloom = Math.min(1, age / (LIFE * .4));                 // 0 → 1 over the first 40% of its life
-    const stage = Math.min(3, Math.floor(bloom * 4));
+    const bloom = Math.min(1, age / (LIFE * .35));                // bud → open over the first 35% of its life
+    const open  = Math.max(0, (bloom - .25) / .75);               // petals start after a short bud moment
+    const e     = 1 - Math.pow(1 - open, 3);                      // ease-out: petals pop, then settle
     const fade  = age < LIFE * .6 ? 1 : Math.max(0, 1 - (age - LIFE * .6) / (LIFE * .4));
 
-    // snap to a pixel grid so every flower looks crisp
-    const px = Math.round((f.x * dpr) / u) * u;
-    const py = Math.round(((f.y - age * RISE) * dpr) / u) * u;
+    // snap the center to a grid so it looks crisp; the petals slide out from it as it blooms
+    const cx = Math.round((f.x * dpr) / u) * u + u / 2;
+    const cy = Math.round(((f.y - age * RISE) * dpr) / u) * u + u / 2;
+    const r  = u * DOT / 2;
 
-    ctx.globalAlpha = fade;
+    ctx.globalAlpha = fade * ALPHA;
     ctx.fillStyle = f.c;
-    for (let s = 1; s <= stage; s++) {
-      for (const [dx, dy] of STAGES[s]) dot(px + dx * u, py + dy * u, u);
+    if (e > 0) {
+      const reach = u * (.35 + .65 * e);
+      for (const [dx, dy] of CROSS) dot(cx + dx * reach, cy + dy * reach, r * e);
     }
-    ctx.fillStyle = stage ? '#fff' : f.c;                         // bud is colored, bloom has a white center
-    dot(px, py, u);
+    ctx.fillStyle = e > 0 ? '#fff' : f.c;                         // bud is colored, the bloom gets a white center
+    dot(cx, cy, r);
   }
 
   function tick(now) {
